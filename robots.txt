@@ -1,0 +1,4 @@
+# Crawlers read robots.txt from the hostname root.
+User-agent: *
+Disallow:
+Sitemap: https://kokojat.github.io/weichen-academic/sitemap.xml
