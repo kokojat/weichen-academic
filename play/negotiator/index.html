@@ -1,25 +1,25 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>談判者｜消失的證詞</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101916;color:#f0f0de;font:17px/1.7 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px 20px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #506051;padding-bottom:14px}time,small{color:#e0bc83;letter-spacing:.1em}h1,h2{font-family:serif}h1{font-size:clamp(36px,7vw,60px);margin:6px 0}.cover{margin:20px 0;padding:24px;background:linear-gradient(100deg,#293b31 35%,transparent),repeating-linear-gradient(-14deg,#23332a 0 12px,#334637 13px 19px)}.desk{display:grid;grid-template-columns:2.4fr 1fr;gap:22px}article,aside{padding:20px;background:#1b2821;border-top:2px solid #ac9169}h2{margin:0 0 12px}button,textarea{font:inherit;color:inherit;background:#2b3b31;border:1px solid #5d705e;padding:9px 13px;border-radius:4px}button{cursor:pointer}button:hover,button:focus-visible{background:#455a47}.actions{display:grid;gap:8px}.actions button{text-align:left}aside{font-size:14px}ol{padding-left:21px}li{margin-bottom:8px}textarea{width:100%;margin:5px 0 12px}#sound{font-size:13px}summary{cursor:pointer} @media(max-width:650px){.desk{grid-template-columns:1fr}}
-</style><main><header><b>談 判 者</b><nav><time id="clock"></time><button id="sound">音效 開</button></nav></header><section class="cover"><small>特別調查室　／　案件 001</small><h1>消失的證詞</h1>午夜前，讓馬修的證詞進入調查紀錄。</section><div class="desk"><article><h2 id="title"></h2><p id="line" aria-live="polite"></p><label id="speech" hidden>會議發言（選填，列入紀錄）<textarea id="draft" maxlength="300"></textarea></label><div class="actions" id="actions"></div></article><aside><b>代表手記</b><p>每次調查或提案耗時五分鐘。閱讀與思考不耗時。</p><ol id="notes"></ol><details><summary>行動紀錄</summary><ol id="log"></ol></details></aside></div></main><script>
+</style><main><header><b>談 判 者</b><nav><time id="clock"></time><button id="sound">音效 開</button></nav></header><section class="cover"><small>特別調查室　／　案件 001</small><h1>消失的證詞</h1>午夜前，讓馬修的證詞進入調查紀錄。</section><div class="desk"><article><h2 id="title"></h2><section id="mission" aria-label="任務簡報"><p>你是緊急委員會的特別談判代表。委員會正在調查一起採購舞弊案。關鍵證人馬修失聯，他留下的證詞原件由亞倫保管。</p><p><strong>你的任務是趕在午夜封卷前，讓委員會正式取得馬修的證詞。</strong> 完成以下任一項，就算達成任務。</p><ul><li>讓亞倫交出證詞原件，並由書記官正式簽收。</li><li>找到馬修，讓他親自在委員會聽證時作證。</li></ul></section><p id="line" aria-live="polite"></p><label id="speech" hidden>會議發言（選填，列入紀錄）<textarea id="draft" maxlength="300"></textarea></label><div class="actions" id="actions"></div></article><aside><b>代表手記</b><p>每次調查或提案耗時五分鐘。閱讀與思考不耗時。</p><ol id="notes"></ol><details><summary>行動紀錄</summary><ol id="log"></ol></details></aside></div></main><script>
 const $=id=>document.getElementById(id);
 let state,ctx,sound=true;
 function audio(){try{ctx||=new AudioContext();ctx.resume().catch(()=>{})}catch{}}
 function ring(){if(!sound||!ctx)return;for(const delay of [0,.24,.8,1.04]){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.frequency.value=460;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.2)}}
 $('sound').onclick=()=>{sound=!sound;audio();$('sound').textContent='音效 '+(sound?'開':'關')};
-function reset(){state={room:'intro',minutes:0,flags:new Set(),notes:[],log:[],line:'亞倫把牛皮紙袋轉了半圈。「看完以後，誰會知道你看過？」你受命調查內部採購舞弊。關鍵證人馬修失聯，原件在亞倫手中。你可以取得有效原件，也可以找到馬修，請他親自作證。'};$('draft').value='';draw()}
+function reset(){state={room:'intro',minutes:0,flags:new Set(),notes:[],log:[],line:'現在是 23:20。距離封卷還有四十分鐘，亞倫正在會談室等你。'};$('draft').value='';draw()}
 const has=k=>state.flags.has(k), mark=k=>state.flags.add(k);
 function clock(){return state.minutes===40?'00:00':'23:'+String(20+state.minutes)}
 function enter(room,line){state.room=room;state.line=line}
 function finish(title,line){state.ending=title;enter('end',line)}
 function draw(){
- const s=state,area=$('actions');area.replaceChildren();$('clock').textContent=clock();$('line').textContent=s.line;$('speech').hidden=s.room!=='committee';
- $('title').textContent=({intro:'他把紙袋留在自己那一側。',room:'會談室',phone:'桌上分機響了',committee:'緊急委員會',end:s.ending})[s.room];
+ const s=state,area=$('actions');area.replaceChildren();$('clock').textContent=clock();$('mission').hidden=s.room!=='intro';$('line').textContent=s.line;$('speech').hidden=s.room!=='committee';
+ $('title').textContent=({intro:'任務簡報',room:'會談室',phone:'桌上分機響了',committee:'緊急委員會',end:s.ending})[s.room];
  for(const [id,rows] of [['notes',s.notes],['log',s.log]]){const list=$(id);list.replaceChildren();for(const row of rows){const li=document.createElement('li');li.textContent=row;list.append(li)}}
  function action(label,fn,cost=5){const b=document.createElement('button');b.textContent=label+(cost?'　· 5 分':'');area.append(b);b.onclick=()=>{const was=s.room;s.minutes+=cost;s.log.push(clock()+'　'+label);if(was==='committee'&&cost&&$('draft').value.trim()){s.log.push('發言｜'+$('draft').value.trim());$('draft').value=''}fn();
  if(s.minutes>=40&&s.room!=='end')finish('午夜封卷','書記官收回議程。午夜前，委員會未能取得有效證詞。');
  else if(s.room==='room'&&s.minutes>=10&&!has('call')){mark('call');enter('phone',s.line+'　分機亮起。亞倫看著你：「要我出去嗎？」');ring()}draw()}}
  function step(key,label,line,note){if(!has(key))action(label,()=>{mark(key);s.line=line;s.notes.push(note)})}
- if(s.room==='intro'){action('拉開椅子，開始會談',()=>{audio();enter('room','亞倫的手壓在封口上。走廊另一頭，委員會正在等你的答覆。')},0);return}
+ if(s.room==='intro'){action('進入會談室，與亞倫談判',()=>{audio();enter('room','亞倫把牛皮紙袋轉了半圈，手仍壓著封口。「我可以讓你看最後一頁。先告訴我，看完以後，誰會知道你看過？」')},0);return}
  if(s.room==='end'){action('重新開案',reset,0);return}
  if(s.room==='phone'){
  action('讓亞倫留座，接起電話',()=>{mark('heard');mark('exposed');s.notes.push('亞倫聽見了護送站的站名。');enter('room','「護送站？」你複誦了站名。亞倫收起紙袋。話筒裡的人留下回撥分機。')},0);
