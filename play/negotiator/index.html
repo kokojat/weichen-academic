@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>談判者｜消失的證詞</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101916;color:#f0f0de;font:17px/1.7 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px 20px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #506051;padding-bottom:14px}time,small{color:#e0bc83;letter-spacing:.1em}h1,h2{font-family:serif}h1{font-size:clamp(36px,7vw,60px);margin:6px 0}.cover{margin:20px 0;padding:24px;background:linear-gradient(100deg,#293b31 35%,transparent),repeating-linear-gradient(-14deg,#23332a 0 12px,#334637 13px 19px)}.desk{display:grid;grid-template-columns:2.4fr 1fr;gap:22px}article,aside{padding:20px;background:#1b2821;border-top:2px solid #ac9169}h2{margin:0 0 12px}button,textarea{font:inherit;color:inherit;background:#2b3b31;border:1px solid #5d705e;padding:9px 13px;border-radius:4px}button{cursor:pointer}button:hover,button:focus-visible{background:#455a47}.actions{display:grid;gap:8px}.actions button{text-align:left}aside{font-size:14px}ol{padding-left:21px}li{margin-bottom:8px}textarea{width:100%;margin:5px 0 12px}#sound{font-size:13px}summary{cursor:pointer} @media(max-width:650px){.desk{grid-template-columns:1fr}}
+</style><main><header><b>談 判 者</b><nav><time id="clock"></time><button id="sound">音效 開</button></nav></header><section class="cover"><small>特別調查室　／　案件 001</small><h1>消失的證詞</h1>午夜前，讓馬修的證詞進入調查紀錄。</section><div class="desk"><article><h2 id="title"></h2><p id="line" aria-live="polite"></p><label id="speech" hidden>會議發言（選填，列入紀錄）<textarea id="draft" maxlength="300"></textarea></label><div class="actions" id="actions"></div></article><aside><b>代表手記</b><p>每次調查或提案耗時五分鐘。閱讀與思考不耗時。</p><ol id="notes"></ol><details><summary>行動紀錄</summary><ol id="log"></ol></details></aside></div></main><script>
+const $=id=>document.getElementById(id);
+let state,ctx,sound=true;
+function audio(){try{ctx||=new AudioContext();ctx.resume().catch(()=>{})}catch{}}
+function ring(){if(!sound||!ctx)return;for(const delay of [0,.24,.8,1.04]){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.frequency.value=460;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.2)}}
+$('sound').onclick=()=>{sound=!sound;audio();$('sound').textContent='音效 '+(sound?'開':'關')};
+function reset(){state={room:'intro',minutes:0,flags:new Set(),notes:[],log:[],line:'亞倫把牛皮紙袋轉了半圈。「看完以後，誰會知道你看過？」你受命調查內部採購舞弊。關鍵證人馬修失聯，原件在亞倫手中。你可以取得有效原件，也可以找到馬修，請他親自作證。'};$('draft').value='';draw()}
+const has=k=>state.flags.has(k), mark=k=>state.flags.add(k);
+function clock(){return state.minutes===40?'00:00':'23:'+String(20+state.minutes)}
+function enter(room,line){state.room=room;state.line=line}
+function finish(title,line){state.ending=title;enter('end',line)}
+function draw(){
+ const s=state,area=$('actions');area.replaceChildren();$('clock').textContent=clock();$('line').textContent=s.line;$('speech').hidden=s.room!=='committee';
+ $('title').textContent=({intro:'他把紙袋留在自己那一側。',room:'會談室',phone:'桌上分機響了',committee:'緊急委員會',end:s.ending})[s.room];
+ for(const [id,rows] of [['notes',s.notes],['log',s.log]]){const list=$(id);list.replaceChildren();for(const row of rows){const li=document.createElement('li');li.textContent=row;list.append(li)}}
+ function action(label,fn,cost=5){const b=document.createElement('button');b.textContent=label+(cost?'　· 5 分':'');area.append(b);b.onclick=()=>{const was=s.room;s.minutes+=cost;s.log.push(clock()+'　'+label);if(was==='committee'&&cost&&$('draft').value.trim()){s.log.push('發言｜'+$('draft').value.trim());$('draft').value=''}fn();
+ if(s.minutes>=40&&s.room!=='end')finish('午夜封卷','書記官收回議程。午夜前，委員會未能取得有效證詞。');
+ else if(s.room==='room'&&s.minutes>=10&&!has('call')){mark('call');enter('phone',s.line+'　分機亮起。亞倫看著你：「要我出去嗎？」');ring()}draw()}}
+ function step(key,label,line,note){if(!has(key))action(label,()=>{mark(key);s.line=line;s.notes.push(note)})}
+ if(s.room==='intro'){action('拉開椅子，開始會談',()=>{audio();enter('room','亞倫的手壓在封口上。走廊另一頭，委員會正在等你的答覆。')},0);return}
+ if(s.room==='end'){action('重新開案',reset,0);return}
+ if(s.room==='phone'){
+ action('讓亞倫留座，接起電話',()=>{mark('heard');mark('exposed');s.notes.push('亞倫聽見了護送站的站名。');enter('room','「護送站？」你複誦了站名。亞倫收起紙袋。話筒裡的人留下回撥分機。')},0);
+ action('走到門外接聽',()=>{mark('heard');enter('room','「我是護送站值班員。馬修願意接你的電話。」你抄下分機，收進口袋。')});
+ action('轉入語音信箱',()=>enter('room','分機留下了一則未聽留言。'),0);return}
+ if(s.room==='room'){
+ step('seal','請亞倫翻出封緘收據','亞倫讓你抄下 K-17。交接欄寫著「限獨立書記官當面點收」。','收據 K-17 指定獨立書記官。');
+ step('pledge','讓亞倫核對會談紀錄','「好。把我的要求也寫進去。書記官簽收，我要在場。」','亞倫願在見證點收後交件。');
+ step('pressure','告訴他，委員會可以先聽你的版本','亞倫按下寄送。「請連你剛才說的也公開。我已經另外申請獨立保護。」','亞倫申請公開會談紀錄與獨立保護。');
+ step('morgan','私下傳訊給摩根','摩根回訊：「他自己走上車的。先告訴我，誰替委員會收件？」','私訊僅你與摩根知情。');
+ if(has('morgan'))step('heard','向摩根指定獨立書記官','摩根傳來護送站分機。「他願不願回來，你自己問。」','取得護送站分機。');
+ if(has('call'))step('heard','戴耳機聽留言，查回撥分機','總機留下護送站分機，請你直接回撥。','取得護送站分機。');
+ if(has('heard'))step('witness','回撥分機，確認馬修的意願','馬修說出了封件編號。「我可以作證。得先關掉直播，我要唸出供應商員工的名字。」','馬修人在護送站，願意出席閉門聽證。');
+ if(has('exposed'))step('repair','與亞倫核對通聯的公開範圍','亞倫確認公開紀錄隱去了分機號碼，將紙袋放回桌面。','已核對通聯公開範圍。');
+ action('出席緊急委員會',()=>enter('committee',has('pressure')?'主席放下亞倫的申請。「代表，你打算怎麼保障交接？」':'主席推來麥克風。「代表，你要我們表決哪件事？」'),0);return}
+ action('請獨立書記官當面點收',()=>{let objection=!has('seal')?'「我要用哪個封件編號核對？」書記官請你先調閱收據。':has('pressure')&&!has('protection')?'主席要求先處理亞倫的獨立保護申請。':has('exposed')&&!has('repair')?'亞倫要求核對通聯資料的公開範圍。':!has('pledge')&&!has('repair')?'「誰能證明你答應過什麼？」亞倫要求核對會談紀錄。':'';
+ if(objection){s.notes.push('點收動議暫緩。');enter('room',objection)}else finish('原件入卷','書記官核對 K-17，在亞倫面前逐頁點收。你拿到了簽收副本。')});
+ action('召開閉門聽證，接入證人電話',()=>{if(has('witness'))finish('證人上線','直播燈熄滅。馬修完成身分核驗，說出第一筆採購的日期。亞倫面前的紙袋仍然封著。');else enter('room','「他本人願意嗎？」主席要求你向馬修確認。')});
+ if(has('pressure')&&!has('protection'))action('先表決獨立保護申請',()=>{mark('protection');s.notes.push('獨立保護獲准。');enter('room','監察員抵達。亞倫朝你點頭。「現在談收件。」')});
+ action('保留發言，回會談室',()=>enter('room','亞倫還在原位。'),0)
+}
+reset();
+</script></html>
