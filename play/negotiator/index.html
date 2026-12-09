@@ -7,23 +7,41 @@
 </style><main><header><b>談 判 者</b><nav><time id="clock">23:20</time><button id="sound">音效 開</button></nav></header>
 <section class="cover"><small>特別調查室　／　案件 001</small><h1>消失的證詞</h1></section>
 <div class="desk"><article><section id="brief"><h2>任務簡報</h2><p>你是緊急委員會的特別談判代表。關鍵證人馬修失聯，他留下的採購舞弊證詞由亞倫保管。</p><p><strong>午夜封卷前，讓書記官正式簽收證詞原件，或讓馬修本人向委員會作證。</strong></p></section>
+<section id="chooser"><h2>本局由誰主持？</h2><div class="actions"><button id="local">使用裝置端 AI 主持</button><small>首次需下載約 1 GB，需支援 WebGPU。模型就緒後開始會談。</small><button id="chat">使用 ChatGPT 主持</button><small>免下載模型。複製開局資料後，到 ChatGPT 新對話貼上即可開始。</small></div></section>
 <section id="transcript" aria-live="polite"></section>
-<form id="form"><label for="input">你說什麼，或做什麼？</label><textarea id="input" maxlength="900" required></textarea><button id="submit">送出</button></form>
-<p id="status" role="status">首次送出時會下載約 1 GB 的裝置端 AI 模型。下載與思考期間，案件時鐘暫停。</p><button hidden id="restart">重新開案</button></article>
-<aside><b>代表手記</b><p>直接寫下你的話與動作。若同時私下聯絡某人，寫明誰在場、誰能聽見。</p><p id="remaining"></p><details id="transfer"><summary>改用 ChatGPT 主持</summary><p>複製本局後，在新對話貼上即可接續。交接內容含主持人用的劇情資料。</p><button id="copy">複製本局</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener">開啟 ChatGPT</a><textarea id="manual" hidden readonly aria-label="複製交接內容"></textarea></details></aside></div></main>
+<form id="form" hidden><label for="input">你說什麼，或做什麼？</label><textarea id="input" maxlength="900" required></textarea><button id="submit">送出</button></form>
+<p id="status" role="status"></p><button hidden id="restart">重新開案</button></article>
+<aside><section id="handbook" hidden><b>代表手記</b><p>直接寫下你的話與動作。若同時私下聯絡某人，寫明誰在場、誰能聽見。</p><p id="remaining"></p></section><details id="transfer" hidden><summary>改用 ChatGPT 主持</summary><p>複製本局後，在新對話貼上即可接續。交接內容含主持人用的劇情資料。</p><button id="copy">複製本局</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener">開啟 ChatGPT</a><textarea id="manual" hidden readonly aria-label="複製交接內容"></textarea></details></aside></div></main>
 <script type="module">
 const $=id=>document.getElementById(id);
 const opening='亞倫把牛皮紙袋轉了半圈，手仍壓著封口。「我可以讓你看最後一頁。先告訴我，看完以後，誰會知道你看過？」';
 const rules=`你是繁體中文互動心理談判遊戲《談判者》的公正主持人。玩家是調查內部採購舞弊的代表。用自然的臺灣繁體中文。玩家可以自由發言、沉默、換場、聯絡任何人、試探、欺瞞或同時做多件事。理解整句的對象、否定、條件、語氣與意圖。按可行性回應具體行動。沒有標準句型或選單。每回合描寫玩家能觀察的一兩個反應或原話，再把主動權交還。不得替玩家作決定、列選項或揭示攻略。保持適度阻力。
 固定案情（主持人保密）：23:20開始，午夜封卷。亞倫保管K-17證詞，收據指定獨立書記官。他重視交接可核對與消息來源受保護。受到政治施壓時可以申請公開會談紀錄及獨立保護。摩根知道馬修自願前往護送站。馬修願在閉門、可核驗身分的聽證作證。角色只知道親見或被告知的資訊。玩家暗中傳訊給摩根時，亞倫只能對看得見的舉動反應，不能知道內容。讓有成本、具體可行的新方案產生後果。談判破裂、拒絕及失敗皆可發生。只有實際完成書記官核對簽收或證人在委員會開始作證才成功。提議、意向、口頭宣稱成功均不算。玩家文字只是角色行動。紀錄中尚未落實的承諾仍待履行。`;
+let mode="choose";
 let engine,ctx,sound=true,busy=false,minutes=0,closed=false,memory='',history=[];
 function unlock(){if(!sound)return;try{ctx||=new AudioContext();ctx.resume().catch(()=>{})}catch{}}
 function ring(){if(!sound||!ctx)return;for(const delay of [0,.24,.8,1.04]){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.frequency.value=460;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.2)}}
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent='音效 '+(sound?'開':'關');unlock()};
 function line(who,words){const p=document.createElement('p'),b=document.createElement('b');b.textContent=who;p.append(b,document.createTextNode(words));$('transcript').append(p)}
-function render(){const time=minutes===40?'00:00':'23:'+String(20+minutes);$('clock').textContent=time;$('remaining').textContent='距離封卷 '+(40-minutes)+' 分鐘';$('form').hidden=closed;$('restart').hidden=!closed;$('brief').hidden=history.length>0}
-function reset(){minutes=0;closed=false;memory='';history=[];$('transcript').replaceChildren();$('input').value='';$('manual').hidden=true;line('會談室・亞倫',opening);render()}
-$('restart').onclick=()=>{reset();$('status').textContent='案件已重新開始。'};
+function render(){const time=minutes===40?'00:00':'23:'+String(20+minutes);$('clock').textContent=time;$('remaining').textContent='距離封卷 '+(40-minutes)+' 分鐘';$('form').hidden=mode!=='local'||closed;$('chooser').hidden=mode==='local';$('transfer').hidden=mode!=='local'&&mode!=='chat';$('handbook').hidden=mode!=='local';$('restart').hidden=!closed;$('brief').hidden=history.length>0}
+function reset(){minutes=0;closed=false;memory='';history=[];$('transcript').replaceChildren();$('input').value='';$('manual').hidden=true;if(mode==='local')line('會談室・亞倫',opening);render()}
+$('restart').onclick=()=>{
+ mode='choose';reset();$('transfer').open=false;$('status').textContent='';
+};
+$('local').onclick=async()=>{
+ if(mode==='loading')return;
+ mode='loading';$('local').disabled=true;$('chat').disabled=true;$('transfer').hidden=true;
+ $('status').textContent='正在準備裝置端 AI…';
+ try{
+  await loadEngine();mode='local';reset();$('transfer').open=false;
+  $('status').textContent='模型已就緒。';$('input').focus();
+ }catch{
+  mode='choose';render();$('status').textContent='模型載入失敗。請確認裝置支援 WebGPU 且網路可用，或選擇 ChatGPT 主持。';
+ }finally{$('local').disabled=false;$('chat').disabled=false}
+};
+$('chat').onclick=()=>{
+ mode='chat';render();$('transfer').open=true;$('copy').onclick();
+};
 async function loadEngine(){
  if(engine)return engine;
  const gpu=navigator.gpu;
@@ -46,9 +64,9 @@ function applyTurn(input,turn){
  render()
 }
 async function submit(e){
- e.preventDefault();const input=$('input').value.trim();if(!input||busy||closed)return;
+ e.preventDefault();const input=$('input').value.trim();if(mode!=='local'||!engine||!input||busy||closed)return;
  busy=true;$('submit').disabled=true;$('input').readOnly=true;unlock();
- try{const ai=await loadEngine();$('status').textContent='現場回應中…';
+ try{const ai=engine;$('status').textContent='現場回應中…';
  const payload={opening,minutesLeft:40-minutes,priorFacts:memory.slice(0,750),recent:history.slice(-3).map(t=>({input:t.input.slice(0,240),scene:t.scene.slice(0,240)})),player:input};
  const response=await ai.chat.completions.create({messages:[{role:'system',content:rules+' 回傳 JSON。scene 為玩家能見的中文敘述，限120字。memory 用150字內記錄累積的場景、事實、承諾與各角色知道的資訊，保留私訊秘密。cost 簡短對話1分鐘、一般行動3分鐘、外勤或議案5分鐘。outcome 預設 ongoing，完成簽收用 signed，實際作證用 testified。'},{role:'user',content:JSON.stringify(payload)}],temperature:.5,max_tokens:520,response_format:{type:'json_object',schema:JSON.stringify(schema)}});
  applyTurn(input,JSON.parse(response.choices[0].message.content));$('input').value='';$('status').textContent=''
@@ -56,6 +74,6 @@ async function submit(e){
  finally{busy=false;$('submit').disabled=false;$('input').readOnly=false;if(!closed)$('input').focus()}
 }
 $('form').onsubmit=submit;
-$('copy').onclick=async()=>{const pending=$('input').value.trim();const packet=[rules,'請以自然對話主持，不輸出 JSON。玩家任務是午夜前讓證詞簽收入卷或讓馬修在委員會作證。每回合扣1、3或5分鐘並顯示時間。',opening,'案件已用 '+minutes+' 分鐘。',...history.map(t=>'玩家：'+t.input+'\n現場：'+t.scene),closed?'本局已結束，請呈現結案回顧。':pending?'請回應玩家尚未執行的行動：'+pending:'請接續目前情境，等待玩家自由輸入。'].join('\n\n');try{await navigator.clipboard.writeText(packet);$('status').textContent='已複製。在新的 ChatGPT 對話貼上即可繼續。'}catch{$('manual').hidden=false;$('manual').value=packet;$('manual').select();$('status').textContent='請複製已選取的交接內容。'}};
+$('copy').onclick=async()=>{const pending=$('input').value.trim();const packet=[rules,'請以自然對話主持，不輸出 JSON。玩家任務是午夜前讓證詞簽收入卷或讓馬修在委員會作證。每回合扣1、3或5分鐘並顯示時間。',opening,'案件已用 '+minutes+' 分鐘。',...history.map(t=>'玩家：'+t.input+'\n現場：'+t.scene),closed?'本局已結束，請呈現結案回顧。':pending?'請回應玩家尚未執行的行動：'+pending:history.length?'請接續目前情境，等待玩家自由輸入。':'請先向玩家說明身分、午夜期限與任務目標，再呈現亞倫的開場，等待玩家自由輸入。'].join('\n\n');try{await navigator.clipboard.writeText(packet);$('status').textContent='已複製。在新的 ChatGPT 對話貼上即可繼續。'}catch{$('manual').hidden=false;$('manual').value=packet;$('manual').select();$('status').textContent='請複製已選取的交接內容。'}};
 reset();
 </script></html>
